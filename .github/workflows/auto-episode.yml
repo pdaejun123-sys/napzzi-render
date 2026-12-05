@@ -1,0 +1,73 @@
+name: 넵쮜 자동 한 편
+
+on:
+  workflow_dispatch:
+    inputs:
+      ep:
+        description: "편 번호"
+        default: "24"
+      model:
+        description: "Claude 모델"
+        default: "claude-opus-5-5"
+      max_turns:
+        description: "최대 작업 횟수(비용 상한)"
+        default: "80"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-${{ inputs.ep }}
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 프로그램·글꼴·Claude Code 설치
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libcairo2 fontconfig jq
+          pip install -q cairosvg==2.9.1 numpy==2.5.2 pillow==12.3.0 opencv-python-headless
+          mkdir -p ~/.fonts && cp assets/fonts/Jua-Regular.ttf ~/.fonts/ && fc-cache -f
+          npm install -g @anthropic-ai/claude-code
+      - name: 곡 고르기 (LRCLIB 가사 시간)
+        run: |
+          python tools/pick_song.py --list tools/songs_sample.txt \
+            --exclude 1001309492537409,1163071129514762,1449665330089612,1999418688110879 > songs.json
+          jq -r '.[:5][] | "\(.title) - \(.artist) | 반전 \(.reveal_at)초 | 맞춤 \(.synced)"' songs.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Claude가 소재·콘티·영상 만들기
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          EP: ${{ inputs.ep }}
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          claude -p "AUTO.md 를 읽고 그 순서대로 넵쮜 EP.${EP} 한 편을 끝까지 만들어. 질문하지 말고, 결과는 out/ 에만." \
+            --model "${{ inputs.model }}" --max-turns "${{ inputs.max_turns }}" \
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep" --permission-mode acceptEdits \
+            --output-format json > result.json || true
+          echo "### 결과" >> "$GITHUB_STEP_SUMMARY"
+          echo "걸린 시간: $(( $(date +%s) - start ))초" | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '"비용(USD): \(.total_cost_usd // "표시 없음") / 작업 횟수: \(.num_turns // "?") / 종료: \(.subtype // "?")"' result.json | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '.result // ""' result.json | tail -c 3000 >> "$GITHUB_STEP_SUMMARY"
+          cp result.json songs.json out/ 2>/dev/null || true
+          ls -la out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 결과를 auto-ep 브랜치에 저장
+        if: always()
+        env:
+          EP: ${{ inputs.ep }}
+        run: |
+          cd out && git init -q && git checkout -q -b "auto-ep${EP}"
+          git config user.name "napzzi-bot" && git config user.email "napzzi-bot@users.noreply.github.com"
+          git add -A && git commit -q -m "자동 EP${EP} 결과" || exit 0
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "auto-ep${EP}"
