@@ -1,11 +1,17 @@
 name: 넵쮜 자동 한 편
 
 on:
+  # 매일 15:00(한국) 다음 날 12시 편을 만든다. GitHub 예약은 늦게 돌 수 있어(실측 최대 8~10시간) 여유 있게 오후에 둠.
+  schedule:
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       ep:
-        description: "편 번호"
-        default: "24"
+        description: "편 번호 (비우면 자동: 마지막 편 + 1)"
+        default: ""
+      feedback:
+        description: "고칠 점 (다시 만들 때)"
+        default: ""
       model:
         description: "Claude 모델"
         default: "claude-opus-5-5"
@@ -15,9 +21,10 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
-  group: auto-${{ inputs.ep }}
+  group: auto-episode
   cancel-in-progress: false
 
 jobs:
@@ -32,6 +39,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: 편 번호 정하기
+        id: ep
+        run: |
+          ep="${{ inputs.ep }}"
+          if [ -z "$ep" ]; then
+            # 마지막 승인 편 + 1. 전날 승인 안 한 요청은 같은 번호로 새 편이 덮어씀
+            last=$(cat docs/last_ep.txt); ep=$((last + 1))
+            while [ -f "approved/ep$ep.json" ]; do ep=$((ep + 1)); done
+          fi
+          echo "ep=$ep" >> "$GITHUB_OUTPUT"; echo "편 번호: EP$ep" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 프로그램·글꼴·Claude Code 설치
         run: |
           sudo apt-get update -qq
@@ -46,34 +63,56 @@ jobs:
           out=$(claude -p "ok 라고만 답해" --max-turns 1 --output-format json || true)
           echo "$out" | jq -e '.is_error == false' >/dev/null || { echo "로그인 실패: 구독 토큰을 다시 등록하세요" | tee -a "$GITHUB_STEP_SUMMARY"; echo "$out" | jq -r '.result // ""'; exit 1; }
           echo "로그인 확인 완료 (토큰만 사용)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 오늘 인기 곡 받기 (인스타 키가 없으면 저장된 목록)
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          if [ -n "$IG_TOKEN" ] && python tools/ig_upload.py audio --limit 30 > songs_today.txt 2>err.txt && grep -q "\[id " songs_today.txt; then
+            echo "인기 곡: 오늘 목록 $(grep -c '\[id ' songs_today.txt)곡" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            cp tools/songs_sample.txt songs_today.txt
+            echo "인기 곡: 저장된 목록 사용 (인스타 키 없음 또는 실패)" | tee -a "$GITHUB_STEP_SUMMARY"
+            grep -E "API 오류" err.txt 2>/dev/null | head -2 || true
+          fi
       - name: 곡 고르기 (LRCLIB 가사 시간)
         run: |
-          python tools/pick_song.py --list tools/songs_sample.txt \
-            --exclude 1001309492537409,1163071129514762,1449665330089612,1999418688110879 > songs.json
+          python tools/pick_song.py --list songs_today.txt --exclude "$(paste -sd, docs/used_songs.txt)" > songs.json
           jq -r '.[:5][] | "\(.title) - \(.artist) | 반전 \(.reveal_at)초 | 맞춤 \(.synced)"' songs.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 다시 만들 때 지난 결과 가져오기
+        if: inputs.feedback != ''
+        run: |
+          git fetch -q origin "auto-ep${{ steps.ep.outputs.ep }}" && mkdir -p prev && git --work-tree=prev checkout FETCH_HEAD -- . && git reset -q && ls prev || true
       - name: Claude가 소재·콘티·영상 만들기
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          EP: ${{ inputs.ep }}
+          EP: ${{ steps.ep.outputs.ep }}
+          FEEDBACK: ${{ inputs.feedback }}
         run: |
           mkdir -p out
           start=$(date +%s)
           claude -p "AUTO.md 를 읽고 그 순서대로 넵쮜 EP.${EP} 한 편을 끝까지 만들어. 질문하지 말고, 결과는 out/ 에만." \
-            --model "${{ inputs.model }}" --max-turns "${{ inputs.max_turns }}" \
+            --model "${{ inputs.model || 'claude-opus-5-5' }}" --max-turns "${{ inputs.max_turns || '80' }}" \
             --allowedTools "Bash,Read,Write,Edit,Glob,Grep" --permission-mode acceptEdits \
             --output-format json > result.json || true
           echo "### 결과" >> "$GITHUB_STEP_SUMMARY"
           echo "걸린 시간: $(( $(date +%s) - start ))초" | tee -a "$GITHUB_STEP_SUMMARY"
-          jq -r '"토큰만 사용(추가 비용 없음). API였다면 $\(.total_cost_usd // "?") 상당 / 작업 횟수: \(.num_turns // "?") / 종료: \(.subtype // "?")"' result.json | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '"토큰만 사용(추가 비용 없음) / 작업 횟수: \(.num_turns // "?") / 종료: \(.subtype // "?")"' result.json | tee -a "$GITHUB_STEP_SUMMARY"
           jq -r '.result // ""' result.json | tail -c 3000 >> "$GITHUB_STEP_SUMMARY"
           cp result.json songs.json out/ 2>/dev/null || true
-          ls -la out | tee -a "$GITHUB_STEP_SUMMARY"
+          test -f out/meta.json && ls out/*.mp4 >/dev/null || { echo "결과물이 덜 만들어졌어요" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
       - name: 결과를 auto-ep 브랜치에 저장
         if: always()
         env:
-          EP: ${{ inputs.ep }}
+          EP: ${{ steps.ep.outputs.ep }}
         run: |
+          [ -d out ] || exit 0
           cd out && git init -q && git checkout -q -b "auto-ep${EP}"
           git config user.name "napzzi-bot" && git config user.email "napzzi-bot@users.noreply.github.com"
           git add -A && git commit -q -m "자동 EP${EP} 결과" || exit 0
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "auto-ep${EP}"
+      - name: 폰으로 승인 요청 (GitHub 이슈)
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USE_LOCAL_OUT: "1"
+        run: python tools/approval.py request "${{ steps.ep.outputs.ep }}" | tee -a "$GITHUB_STEP_SUMMARY"

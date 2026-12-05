@@ -1,0 +1,30 @@
+name: 넵쮜 승인 처리
+
+# 승인 요청 이슈에 대표가 댓글을 달면: 승인 → approved/epN.json (비공개 게시 워크플로가 12시에 가져감)
+# 다시 + 고칠 점 → 자동 한 편을 같은 번호로 다시 실행 / 취소 → 승인 파일 삭제
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: approve
+  cancel-in-progress: false
+
+jobs:
+  handle:
+    # 저장소 주인이 단 댓글 + 승인 요청 이슈일 때만 (남이 단 댓글은 실행조차 안 함)
+    if: github.event.comment.user.login == github.repository_owner && startsWith(github.event.issue.title, '[승인 요청]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 댓글 처리
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "napzzi-bot" && git config user.email "napzzi-bot@users.noreply.github.com"
+          python tools/approval.py comment
