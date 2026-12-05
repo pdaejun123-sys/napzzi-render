@@ -1,0 +1,234 @@
+[
+ {
+  "title": "Jingle Bell Rock",
+  "artist": "aespa",
+  "audio_id": "1051961566042583",
+  "duration": 130,
+  "synced": true,
+  "reveal_at": 7.08,
+  "lyric_times_0_14": [
+   7.08,
+   9.08,
+   10.76,
+   12.53
+  ],
+  "lrclib": true
+ },
+ {
+  "title": "Gifts For Me",
+  "artist": "Meghan Trainor",
+  "audio_id": "2261824607680845",
+  "duration": 150,
+  "synced": true,
+  "reveal_at": 7.28,
+  "lyric_times_0_14": [
+   0.13,
+   3.83,
+   7.28,
+   9.75,
+   11.49
+  ],
+  "lrclib": true
+ },
+ {
+  "title": "Winter Dream",
+  "artist": "스텔라장",
+  "audio_id": "1852759835059064",
+  "duration": 169,
+  "synced": true,
+  "reveal_at": 6.38,
+  "lyric_times_0_14": [
+   6.38,
+   9.92,
+   13.65
+  ],
+  "lrclib": true
+ },
+ {
+  "title": "하지하지마 Stop stop it",
+  "artist": "GOT7",
+  "audio_id": "2084181812072705",
+  "duration": 196,
+  "synced": true,
+  "reveal_at": 8.21,
+  "lyric_times_0_14": [
+   0.62,
+   2.94,
+   5.5,
+   8.21,
+   11.21,
+   13.62
+  ],
+  "lrclib": true
+ },
+ {
+  "title": "널",
+  "artist": "이소라",
+  "audio_id": "1617016706576627",
+  "duration": 215,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Together",
+  "artist": "김태래",
+  "audio_id": "2161226361446753",
+  "duration": 211,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Strawberry Waltz",
+  "artist": "Portiz Music",
+  "audio_id": "1106247149082183",
+  "duration": 133,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "What a Lovely Little Day!",
+  "artist": "EMMA JAZZ",
+  "audio_id": "1115641284390454",
+  "duration": 231,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Warm Winter Jazz",
+  "artist": "JAZZ BGMS",
+  "audio_id": "1835723224002185",
+  "duration": 122,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "BABY ANGEL",
+  "artist": "나연",
+  "audio_id": "1528510495751705",
+  "duration": 135,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Go Easy (from GTAVI: The Album)",
+  "artist": "Dua Lipa, Grand Theft Auto VI",
+  "audio_id": "1105832515616055",
+  "duration": 191,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": true
+ },
+ {
+  "title": "Christmas Joy",
+  "artist": "Vladimir Takinov",
+  "audio_id": "872134142019221",
+  "duration": 96,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "소소하지만 확실한 행복 (Small Daily Happiness)",
+  "artist": "뚝사장",
+  "audio_id": "1984465245595610",
+  "duration": 67,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "니가 좋아",
+  "artist": "최성곤",
+  "audio_id": "980967054675667",
+  "duration": 197,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Must Have Love",
+  "artist": "브라운아이드걸스, SG 워너비",
+  "audio_id": "657361946781405",
+  "duration": 259,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "아님의 무게",
+  "artist": "HYUKOH",
+  "audio_id": "4656116794656504",
+  "duration": 278,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "GTA SA Song Theme (Remix)",
+  "artist": "Funtime3Freddy3",
+  "audio_id": "4364823410272112",
+  "duration": 128,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Worry (ilomilo)",
+  "artist": "ASHID, Arkins, Castle J",
+  "audio_id": "1635204568044174",
+  "duration": 192,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "November Christmas",
+  "artist": "BuzzEar",
+  "audio_id": "3334485133607946",
+  "duration": 204,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "[본격!챌린지대작전!!] 줴줴이야 (feat.원더재빈)",
+  "artist": "왜요쌤(지윤정)",
+  "audio_id": "1749637413336000",
+  "duration": 143,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ },
+ {
+  "title": "Last Christmas (Instrumental)",
+  "artist": "Wham!",
+  "audio_id": "2216589442049555",
+  "duration": 265,
+  "synced": false,
+  "reveal_at": 8.0,
+  "lyric_times_0_14": [],
+  "lrclib": false
+ }
+]
