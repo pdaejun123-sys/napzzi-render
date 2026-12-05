@@ -10,7 +10,7 @@ on:
         description: "Claude 모델"
         default: "claude-opus-5-5"
       max_turns:
-        description: "최대 작업 횟수(비용 상한)"
+        description: "최대 작업 횟수(토큰 사용 상한)"
         default: "80"
 
 permissions:
@@ -39,6 +39,13 @@ jobs:
           pip install -q cairosvg==2.9.1 numpy==2.5.2 pillow==12.3.0 opencv-python-headless
           mkdir -p ~/.fonts && cp assets/fonts/Jua-Regular.ttf ~/.fonts/ && fc-cache -f
           npm install -g @anthropic-ai/claude-code
+      - name: Claude 로그인 확인 (토큰이 틀리면 여기서 바로 멈춤)
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          out=$(claude -p "ok 라고만 답해" --max-turns 1 --output-format json || true)
+          echo "$out" | jq -e '.is_error == false' >/dev/null || { echo "로그인 실패: 구독 토큰을 다시 등록하세요" | tee -a "$GITHUB_STEP_SUMMARY"; echo "$out" | jq -r '.result // ""'; exit 1; }
+          echo "로그인 확인 완료 (토큰만 사용)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 곡 고르기 (LRCLIB 가사 시간)
         run: |
           python tools/pick_song.py --list tools/songs_sample.txt \
@@ -46,7 +53,6 @@ jobs:
           jq -r '.[:5][] | "\(.title) - \(.artist) | 반전 \(.reveal_at)초 | 맞춤 \(.synced)"' songs.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Claude가 소재·콘티·영상 만들기
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           EP: ${{ inputs.ep }}
         run: |
@@ -58,7 +64,7 @@ jobs:
             --output-format json > result.json || true
           echo "### 결과" >> "$GITHUB_STEP_SUMMARY"
           echo "걸린 시간: $(( $(date +%s) - start ))초" | tee -a "$GITHUB_STEP_SUMMARY"
-          jq -r '"비용(USD): \(.total_cost_usd // "표시 없음") / 작업 횟수: \(.num_turns // "?") / 종료: \(.subtype // "?")"' result.json | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '"토큰만 사용(추가 비용 없음). API였다면 $\(.total_cost_usd // "?") 상당 / 작업 횟수: \(.num_turns // "?") / 종료: \(.subtype // "?")"' result.json | tee -a "$GITHUB_STEP_SUMMARY"
           jq -r '.result // ""' result.json | tail -c 3000 >> "$GITHUB_STEP_SUMMARY"
           cp result.json songs.json out/ 2>/dev/null || true
           ls -la out | tee -a "$GITHUB_STEP_SUMMARY"
