@@ -1,0 +1,37 @@
+name: 넵쮜 Claude 답장 처리
+
+# Claude 대화에서 대표가 답하면 Claude가 inbox/epN.txt 를 올린다(어느 브랜치든).
+# 내용은 이슈 댓글과 같다: 승인 / 다시 + 고칠 점 / 취소. 처리는 main 에 기록.
+on:
+  push:
+    branches: ["**"]
+    paths: ["inbox/ep*.txt"]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: approve
+  cancel-in-progress: false
+
+jobs:
+  handle:
+    # 저장소 주인(또는 주인 계정으로 도는 Claude)이 올린 것만
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: 답장 처리
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INBOX_SHA: ${{ github.sha }}
+        run: |
+          git config user.name "napzzi-bot" && git config user.email "napzzi-bot@users.noreply.github.com"
+          files=$(jq -r '[.commits[] | (.added + .modified)[]] | unique[] | select(test("^inbox/ep[0-9]+\.txt$"))' "$GITHUB_EVENT_PATH")
+          echo "답장 파일: $files"
+          [ -n "$files" ] && python tools/approval.py inbox $files
