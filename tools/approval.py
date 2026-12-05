@@ -33,10 +33,10 @@ def raw(branch, name):
 
 
 def next_slot(now=None):
-    """승인 시각 기준 다음 12시 게시. 11:30 전이면 오늘, 아니면 내일. not_before는 11:50."""
+    """승인 시각 기준 다음 게시 시각(18:30, 2026-12-05 12시에서 변경). 18:00 전이면 오늘, 아니면 내일. not_before는 18:20."""
     now = now or datetime.now(KST)
-    day = now.date() if now.hour * 60 + now.minute < 11 * 60 + 30 else now.date() + timedelta(days=1)
-    return f"{day.isoformat()} 11:50"
+    day = now.date() if now.hour * 60 + now.minute < 18 * 60 else now.date() + timedelta(days=1)
+    return f"{day.isoformat()} 18:20"
 
 
 def request(ep):
@@ -46,7 +46,7 @@ def request(ep):
     three = "\n".join(l for l in plan.splitlines() if l.startswith(("- 콘티:", "- 캡션:", "- 노래:")))
     body = (f"![콘티]({RAW}/{br}/ep{ep}_stills.png)\n\n{three}\n\n"
             f"[영상 보기](https://github.com/{REPO}/raw/{br}/{meta['video']})\n\n---\n"
-            "댓글로 답해 주세요.\n- **승인** (또는 ㅇㅇ, 올려) → 다음 12시 게시 대기\n"
+            "댓글로 답해 주세요.\n- **승인** (또는 ㅇㅇ, 올려) → 다음 18시 30분 게시 대기\n"
             "- **다시 + 고칠 점** (예: 다시 팀장님 표정 더 웃게) → 고쳐서 새로 만듦\n- **취소** → 이 편 버림")
     for it in api("GET", "/issues?state=open&labels=approval&per_page=50"):
         if it["title"].startswith(f"[승인 요청] EP{ep} "):
@@ -97,7 +97,7 @@ def handle(ep, text, n, via=""):
         git("commit", "-q", "-m", f"EP{ep} 승인{via}")
         git("pull", "-q", "--rebase", "origin", "main")
         git("push", "-q", "origin", "HEAD:main")
-        say(n, f"승인됨{via}. **{slot[:10]} 12시**에 게시됩니다. 멈추려면 '취소'라고 답해 주세요.", close=True)
+        say(n, f"승인됨{via}. **{slot[:10]} 18시 30분**에 게시됩니다. 멈추려면 '취소'라고 답해 주세요.", close=True)
     elif CANCEL.match(text):
         if os.path.exists(f"approved/ep{ep}.json"):
             os.remove(f"approved/ep{ep}.json")
