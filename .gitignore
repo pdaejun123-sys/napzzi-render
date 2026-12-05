@@ -1,0 +1,5 @@
+__pycache__/
+frames_*/
+*.mp4
+src/ep*_s*.png
+src/ep*_stills.png
