@@ -127,6 +127,10 @@ def comment():
 
 def inbox(files):
     """Claude 대화에서 올린 답장 파일(inbox/epN.txt, 내용 = 승인 / 다시 ... / 취소) 처리. INBOX_SHA = 올린 커밋."""
+    if not files:  # 워크플로에서는 push 이벤트의 커밋 목록에서 찾는다
+        ev = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
+        files = sorted({f for c in ev.get("commits", []) for f in c.get("added", []) + c.get("modified", [])})
+        print("답장 파일:", [f for f in files if f.startswith("inbox/ep")])
     for f in files:
         m = re.search(r"inbox/ep(\d+)\.txt$", f)
         if not m:
